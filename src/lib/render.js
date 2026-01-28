@@ -1,3 +1,4 @@
+import { Component } from "./Component.js";
 import { Fragment } from "./createElement.js";
 
 /**
@@ -75,8 +76,12 @@ function expand(vnode) {
 
   // Call function components and expand their result
   if (typeof type === "function") {
-    const rendered = type(props);
-    return expand(rendered);
+    if (type.prototype instanceof Component) {
+      // pass
+    } else {
+      const rendered = type(props);
+      return expand(rendered);
+    }
   }
 
   // For DOM elements and fragments, expand children
@@ -112,10 +117,25 @@ function createDOMNode(vnode) {
     return fragment;
   }
 
-  // Handle function components
   if (typeof type === "function") {
-    const componentVNode = type(props);
-    return createDOMNode(componentVNode);
+    if (type.prototype instanceof Component) {
+      const componentInstance = new type(props);
+      const vnode = componentInstance.render();
+      const node = createDOMNode(vnode);
+      node._instance = componentInstance;
+      componentInstance._dom = node;
+      componentInstance._vnode = vnode;
+      componentInstance._rerender = () => {
+        const newRendered = componentInstance.render();
+        diff(componentInstance._vnode, newRendered, componentInstance._dom);
+        componentInstance._vnode = newRendered;
+      };
+      return node;
+    } else {
+      // Handle function components
+      const componentVNode = type(props);
+      return createDOMNode(componentVNode);
+    }
   }
 
   // Handle regular DOM elements
@@ -143,7 +163,7 @@ function createDOMNode(vnode) {
  * @param {object|string|number} newVnode - Virtual DOM node or primitive
  * @param {HTMLElement} domNode - DOM container to render into
  */
-function diff(oldVnode, newVnode, domNode) {
+export function diff(oldVnode, newVnode, domNode) {
   if (isPrimitive(newVnode) || isPrimitive(oldVnode)) {
     if (isPrimitive(newVnode) && isPrimitive(oldVnode)) {
       domNode.textContent = newVnode;
@@ -162,6 +182,19 @@ function diff(oldVnode, newVnode, domNode) {
     domNode.replaceWith(node);
     return node;
   }
+
+  // Should we diff state here somehow for class components?
+  if (typeof oldVnode.type === "function") {
+    if (oldVnode.type.prototype instanceof Component) {
+      const instance = domNode._instance;
+      instance.props = newVnode.props;
+      const rendered = instance.render();
+      diff(instance._vnode, rendered, domNode);
+      instance._vnode = rendered;
+      return domNode;
+    }
+  }
+
   // Diff props
   const newProps = Object.keys(newVnode.props);
   const oldProps = Object.keys(oldVnode.props);

@@ -2,6 +2,13 @@
 
 A minimal PoC virtual DOM UI library built as a learning exercise.
 
+## Running locally
+
+```
+npm install
+npm run dev
+```
+
 ## How it works
 
 JSX compiles to `createElement` calls that produce virtual DOM nodes (plain objects). On first render, the vnode tree is converted to real DOM nodes. On subsequent renders, a `diff` function compares the old and new vnode trees and patches only what changed.

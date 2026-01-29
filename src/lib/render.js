@@ -166,7 +166,9 @@ function createDOMNode(vnode) {
 export function diff(oldVnode, newVnode, domNode) {
   if (isPrimitive(newVnode) || isPrimitive(oldVnode)) {
     if (isPrimitive(newVnode) && isPrimitive(oldVnode)) {
-      domNode.textContent = newVnode;
+      if (oldVnode !== newVnode) {
+        domNode.textContent = newVnode;
+      }
       return domNode;
     } else {
       // old: "hi", new: <div/>
@@ -183,7 +185,6 @@ export function diff(oldVnode, newVnode, domNode) {
     return node;
   }
 
-  // Should we diff state here somehow for class components?
   if (typeof oldVnode.type === "function") {
     if (oldVnode.type.prototype instanceof Component) {
       const instance = domNode._instance;
